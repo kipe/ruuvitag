@@ -5,6 +5,26 @@ from threading import Event
 
 from bitstring import BitArray
 
+_SCAN_EXTRA_HINT = (
+    "Live scanning needs bluepy, which is not installed. Install the 'scan' "
+    "extra, e.g. "
+    'pip install "ruuvitag[scan] @ git+https://github.com/kipe/ruuvitag.git" '
+    "(bluepy needs the glib2 development headers, e.g. libglib2.0-dev). "
+    "RuuviTag.parse() works without it."
+)
+
+
+def _import_btle():
+    """Import bluepy.btle lazily, so parse() and the tests do not need it.
+
+    Raises ImportError pointing at the 'scan' extra when bluepy is missing.
+    """
+    try:
+        from bluepy import btle
+    except ImportError as error:
+        raise ImportError(_SCAN_EXTRA_HINT) from error
+    return btle
+
 
 class RuuviTag(object):
     """An instance of RuuviTag. Usually created by RuuviTag.scan()."""
@@ -608,8 +628,7 @@ class RuuviTag(object):
                     Defaults to 0
                 timeout (float): Timeout for the scan. Defaults to 2.0.
         """
-        # Imported here so parse() and the unit tests do not need bluepy.
-        from bluepy import btle
+        btle = _import_btle()
 
         for device in btle.Scanner(interface_index).scan(timeout):
             try:
