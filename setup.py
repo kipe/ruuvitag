@@ -6,7 +6,7 @@ except ImportError:
 
 setup(
     name="ruuvitag",
-    version="0.2.0",
+    version="0.3.0",
     description="A library for reading environmental monitoring sensor RuuviTag.",
     author="Kimmo Huoman",
     author_email="kipenroskaposti@gmail.com",
@@ -26,7 +26,10 @@ setup(
     ],
     install_requires=[
         "bitstring>=5.0.0",
-        "bluepy>=1.3.0",
         "arrow>=1.2.1",
     ],
+    extras_require={
+        # Live scanning (RuuviTag.scan() and RuuviDaemon); parse() needs none.
+        "scan": ["bluepy>=1.3.0"],
+    },
 )

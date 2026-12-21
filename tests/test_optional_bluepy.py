@@ -1,10 +1,14 @@
 """bluepy is the optional "scan" extra. No live Bluetooth."""
 
+import ast
+import os
 import sys
 import unittest
 from unittest import mock
 
 from ruuvitag import RuuviDaemon, RuuviTag
+
+SETUP_PY = os.path.join(os.path.dirname(os.path.dirname(__file__)), "setup.py")
 
 # A None entry in sys.modules makes the import fail, even if bluepy is installed.
 WITHOUT_BLUEPY = {"bluepy": None, "bluepy.btle": None}
@@ -36,6 +40,32 @@ class MissingBluepyTests(unittest.TestCase):
             with self.assertRaises(ImportError) as context:
                 RuuviDaemon().run()
         self.assert_scan_extra_hint(context)
+
+
+@unittest.skipUnless(os.path.exists(SETUP_PY), "setup.py not available")
+class RequirementsTests(unittest.TestCase):
+    def setup_kwargs(self):
+        with open(SETUP_PY) as handle:
+            tree = ast.parse(handle.read())
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "setup"
+            ):
+                return {
+                    keyword.arg: ast.literal_eval(keyword.value)
+                    for keyword in node.keywords
+                    if keyword.arg in ("install_requires", "extras_require")
+                }
+        self.fail("setup() call not found in setup.py")
+
+    def test_bluepy_is_only_in_scan_extra(self):
+        kwargs = self.setup_kwargs()
+        base = [req.lower() for req in kwargs["install_requires"]]
+        self.assertFalse([req for req in base if "bluepy" in req])
+        scan = [req.lower() for req in kwargs["extras_require"]["scan"]]
+        self.assertTrue([req for req in scan if req.startswith("bluepy")])
 
 
 if __name__ == "__main__":
