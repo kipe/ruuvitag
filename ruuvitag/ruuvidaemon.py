@@ -1,6 +1,6 @@
 import threading
 
-from ruuvitag import RuuviTag
+from ruuvitag.ruuvitag import RuuviTag, _import_btle
 
 
 def _scan_delegate(btle):
@@ -36,10 +36,18 @@ class RuuviDaemon(threading.Thread):
         self.__new_devices_found = threading.Event()
         super(RuuviDaemon, self).__init__(*args, **kwargs)
 
+    def start(self):
+        """Start the daemon thread.
+
+        Checks for bluepy first, so a missing 'scan' extra raises ImportError
+        in the caller instead of only being printed from the thread.
+        """
+        _import_btle()
+        super(RuuviDaemon, self).start()
+
     def run(self):
         """Main-loop of the daemon, started via daemon.start()."""
-        # Imported here so importing the package does not need bluepy.
-        from bluepy import btle
+        btle = _import_btle()
 
         scanner = btle.Scanner().withDelegate(_scan_delegate(btle)(self))
         scanner.start(passive=True)
